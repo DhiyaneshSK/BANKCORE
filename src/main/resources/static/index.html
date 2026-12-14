@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BankCore — Banking Transaction Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="/css/styles.css" rel="stylesheet" />
+</head>
+<body>
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer"></div>
+
+<!-- AUTH VIEW -->
+<div id="authView" class="auth-wrapper d-flex align-items-center justify-content-center min-vh-100 p-3">
+  <div class="auth-card shadow-lg row g-0 overflow-hidden">
+    <div class="col-md-5 auth-brand p-4 p-md-5 d-flex flex-column justify-content-between text-white">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-4">
+          <span class="brand-icon"><i class="bi bi-bank2"></i></span>
+          <span class="fs-4 fw-bold tracking-tight">BankCore</span>
+        </div>
+        <h2 class="fw-bold mb-3">Modern Digital Banking &amp; Ledger</h2>
+        <p class="text-white-50 small mb-4">
+          ACID-compliant transfers, real-time balance tracking, beneficiary management, and role-based audit controls.
+        </p>
+      </div>
+      <div class="demo-box p-3 rounded-3">
+        <div class="small fw-semibold text-info mb-2"><i class="bi bi-lightning-charge-fill"></i> Quick Demo Credentials</div>
+        <div class="d-grid gap-2">
+          <button type="button" class="btn btn-sm btn-outline-light text-start" onclick="fillDemo('alice@bankcore.com','Alice@123')">
+            <strong>Customer:</strong> alice@bankcore.com
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-light text-start" onclick="fillDemo('bob@bankcore.com','Bob@123')">
+            <strong>Customer 2:</strong> bob@bankcore.com
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-info text-start" onclick="fillDemo('admin@bankcore.com','Admin@123')">
+            <strong>Admin:</strong> admin@bankcore.com
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-7 bg-white p-4 p-md-5">
+      <ul class="nav nav-pills nav-fill mb-4 bg-light p-1 rounded-3" id="authTabs">
+        <li class="nav-item">
+          <button class="nav-link active" id="loginTabBtn" onclick="switchAuthTab('login')">Sign In</button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" id="registerTabBtn" onclick="switchAuthTab('register')">Open Account</button>
+        </li>
+      </ul>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <h4 class="fw-bold text-navy mb-1">Welcome back</h4>
+        <p class="text-muted small mb-4">Sign in to access your BankCore portal</p>
+        <div class="mb-3">
+          <label class="form-label small fw-medium">Email Address</label>
+          <input type="email" class="form-control" id="loginEmail" required placeholder="you@bankcore.com" />
+        </div>
+        <div class="mb-4">
+          <label class="form-label small fw-medium">Password</label>
+          <input type="password" class="form-control" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-navy w-100 py-2 fw-semibold">
+          Sign In <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="d-none" onsubmit="handleRegister(event)">
+        <h4 class="fw-bold text-navy mb-1">Create your account</h4>
+        <p class="text-muted small mb-3">Includes an instant active Savings Account</p>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label small fw-medium">Full Name</label>
+            <input type="text" class="form-control" id="regName" required placeholder="Priya Nair" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-medium">Email</label>
+            <input type="email" class="form-control" id="regEmail" required placeholder="priya@example.com" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-medium">Phone</label>
+            <input type="text" class="form-control" id="regPhone" required placeholder="+91-9876543210" />
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-medium">Address</label>
+            <input type="text" class="form-control" id="regAddress" placeholder="City, State" />
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-medium">Password (min 6 chars)</label>
+            <input type="password" class="form-control" id="regPassword" minlength="6" required placeholder="Create strong password" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-navy w-100 py-2 fw-semibold mt-4">
+          Register &amp; Open Savings Account
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div id="appView" class="d-none">
+  <div class="d-flex min-vh-100">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar text-white d-flex flex-column p-3">
+      <div class="d-flex align-items-center justify-content-between mb-4 px-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="brand-icon"><i class="bi bi-bank2"></i></span>
+          <span class="fs-5 fw-bold">BankCore</span>
+        </div>
+        <button class="btn btn-sm btn-outline-light d-lg-none" onclick="toggleSidebar()"><i class="bi bi-x-lg"></i></button>
+      </div>
+
+      <div class="user-pill p-2 rounded-3 mb-4">
+        <div class="small fw-semibold text-truncate" id="sidebarUserName">User</div>
+        <div class="text-info tiny text-uppercase fw-bold" id="sidebarUserRole">CUSTOMER</div>
+      </div>
+
+      <nav id="customerNav" class="nav flex-column gap-1 flex-grow-1">
+        <button class="nav-link active" data-section="dashboard" onclick="showSection('dashboard', this)">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </button>
+        <button class="nav-link" data-section="accounts" onclick="showSection('accounts', this)">
+          <i class="bi bi-wallet2"></i> Accounts
+        </button>
+        <button class="nav-link" data-section="operations" onclick="showSection('operations', this)">
+          <i class="bi bi-arrow-left-right"></i> Deposit / Transfer
+        </button>
+        <button class="nav-link" data-section="transactions" onclick="showSection('transactions', this)">
+          <i class="bi bi-clock-history"></i> Transactions
+        </button>
+        <button class="nav-link" data-section="beneficiaries" onclick="showSection('beneficiaries', this)">
+          <i class="bi bi-people"></i> Beneficiaries
+        </button>
+        <button class="nav-link" data-section="profile" onclick="showSection('profile', this)">
+          <i class="bi bi-person-gear"></i> Profile
+        </button>
+      </nav>
+
+      <nav id="adminNav" class="nav flex-column gap-1 flex-grow-1 d-none">
+        <button class="nav-link active" data-section="adminDashboard" onclick="showSection('adminDashboard', this)">
+          <i class="bi bi-shield-lock"></i> Admin Overview
+        </button>
+        <button class="nav-link" data-section="adminCustomers" onclick="showSection('adminCustomers', this)">
+          <i class="bi bi-people-fill"></i> Customers &amp; Accounts
+        </button>
+        <button class="nav-link" data-section="adminTransactions" onclick="showSection('adminTransactions', this)">
+          <i class="bi bi-list-check"></i> All Transactions
+        </button>
+        <button class="nav-link" data-section="adminAudit" onclick="showSection('adminAudit', this)">
+          <i class="bi bi-journal-text"></i> Audit Logs
+        </button>
+      </nav>
+
+      <button class="btn btn-outline-light btn-sm mt-3 w-100" onclick="logout()">
+        <i class="bi bi-box-arrow-right me-1"></i> Logout
+      </button>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-grow-1 bg-light-subtle">
+      <header class="topbar bg-white border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-outline-secondary btn-sm d-lg-none" onclick="toggleSidebar()">
+            <i class="bi bi-list"></i>
+          </button>
+          <h5 class="mb-0 fw-bold text-navy" id="pageTitle">Dashboard</h5>
+        </div>
+        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2">
+          <i class="bi bi-shield-check me-1"></i> Simulated Secure Banking
+        </span>
+      </header>
+
+      <div class="p-4">
+        <!-- CUSTOMER: DASHBOARD -->
+        <section id="sec-dashboard" class="app-section">
+          <div class="mb-4">
+            <h4 class="fw-bold text-navy mb-1">Welcome, <span id="dashWelcomeName">Customer</span></h4>
+            <p class="text-muted small mb-0">Here is your financial overview for the last 30 days.</p>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <div class="card stat-card border-0 shadow-sm h-100 bg-navy text-white">
+                <div class="card-body">
+                  <div class="small text-white-50 mb-1">Total Balance</div>
+                  <h2 class="fw-bold mb-2" id="dashTotalBalance">₹0.00</h2>
+                  <div class="small text-info">Primary A/C: <span id="dashPrimaryAcc">—</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card stat-card border-0 shadow-sm h-100">
+                <div class="card-body">
+                  <div class="small text-muted mb-1">Monthly Income (30d)</div>
+                  <h2 class="fw-bold text-success mb-2" id="dashMonthlyIncome">₹0.00</h2>
+                  <div class="small text-muted">Deposits &amp; Incoming Transfers</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card stat-card border-0 shadow-sm h-100">
+                <div class="card-body">
+                  <div class="small text-muted mb-1">Monthly Expense (30d)</div>
+                  <h2 class="fw-bold text-danger mb-2" id="dashMonthlyExpense">₹0.00</h2>
+                  <div class="small text-muted">Withdrawals &amp; Outgoing Transfers</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-lg-5">
+              <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 pt-3 d-flex justify-content-between align-items-center">
+                  <h6 class="fw-bold text-navy mb-0">Income vs Expense</h6>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-primary" onclick="showSection('operations')">Quick Deposit</button>
+                  </div>
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-center">
+                  <canvas id="incomeExpenseChart" style="max-height: 240px;"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 pt-3 d-flex justify-content-between align-items-center">
+                  <h6 class="fw-bold text-navy mb-0">Recent Transactions</h6>
+                  <button class="btn btn-sm btn-link text-decoration-none" onclick="showSection('transactions')">View All</button>
+                </div>
+                <div class="card-body p-0">
+                  <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Reference</th>
+                          <th>Type</th>
+                          <th>Amount</th>
+                          <th>Balance After</th>
+                        </tr>
+                      </thead>
+                      <tbody id="dashRecentTxBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CUSTOMER: ACCOUNTS -->
+        <section id="sec-accounts" class="app-section d-none">
+          <div class="row g-4">
+            <div class="col-lg-4">
+              <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                  <h6 class="fw-bold text-navy mb-3">Open New Savings Account</h6>
+                  <form onsubmit="handleCreateAccount(event)">
+                    <div class="mb-3">
+                      <label class="form-label small">Initial Deposit (₹)</label>
+                      <input type="number" step="0.01" min="0" class="form-control" id="newAccDeposit" value="0.00" />
+                    </div>
+                    <button type="submit" class="btn btn-navy w-100">Create Savings Account</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-8">
+              <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 pt-3">
+                  <h6 class="fw-bold text-navy mb-0">Your Accounts</h6>
+                </div>
+                <div class="card-body" id="accountsListContainer"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CUSTOMER: OPERATIONS (DEPOSIT / WITHDRAW / TRANSFER) -->
+        <section id="sec-operations" class="app-section d-none">
+          <div class="row g-4">
+            <div class="col-lg-4">
+              <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                  <h6 class="fw-bold text-success mb-3"><i class="bi bi-plus-circle me-1"></i> Deposit Funds</h6>
+                  <form onsubmit="handleDeposit(event)">
+                    <div class="mb-3">
+                      <label class="form-label small">Target Account</label>
+                      <select class="form-select account-select" id="depAccount" required></select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small">Amount (₹)</label>
+                      <input type="number" step="0.01" min="0.01" class="form-control" id="depAmount" required />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small">Description</label>
+                      <input type="text" class="form-control" id="depDesc" placeholder="Salary / Cash deposit" />
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Deposit Money</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-4">
+              <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                  <h6 class="fw-bold text-warning-emphasis mb-3"><i class="bi bi-dash-circle me-1"></i> Withdraw Funds</h6>
+                  <form onsubmit="handleWithdraw(event)">
+                    <div class="mb-3">
+                      <label class="form-label small">Source Account</label>
+                      <select class="form-select account-select" id="witAccount" required></select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small">Amount (₹)</label>
+                      <input type="number" step="0.01" min="0.01" class="form-control" id="witAmount" required />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small">Description</label>
+                      <input type="text" class="form-control" id="witDesc" placeholder="ATM withdrawal" />
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100 fw-semibold">Withdraw Money</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-4">
+              <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                  <h6 class="fw-bold text-navy mb-3"><i class="bi bi-send me-1"></i> Fund Transfer</h6>
+                  <form onsubmit="handleTransfer(event)">
+                    <div class="mb-3">
+                      <label class="form-label small">From Account</label>
+                      <select class="form-select account-select" id="trFromAccount" required></select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small">To Account Number</label>
+                      <input type="text" class="form-control" id="trToAccount" required placeholder="e.g. BC1000000002" />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small">Amount (₹)</label>
+                      <input type="number" step="0.01" min="0.01" class="form-control" id="trAmount" required />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small">Description</label>
+                      <input type="text" class="form-control" id="trDesc" placeholder="Rent / Payment" />
+                    </div>
+                    <button type="submit" class="btn btn-navy w-100">Transfer Atomically</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CUSTOMER: TRANSACTIONS -->
+        <section id="sec-transactions" class="app-section d-none">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <div class="row g-2 mb-3">
+                <div class="col-md-3">
+                  <input type="text" class="form-control form-control-sm" id="txFilterRef" placeholder="Search Reference ID..." />
+                </div>
+                <div class="col-md-2">
+                  <select class="form-select form-select-sm" id="txFilterType">
+                    <option value="">All Types</option>
+                    <option value="DEPOSIT">DEPOSIT</option>
+                    <option value="WITHDRAWAL">WITHDRAWAL</option>
+                    <option value="TRANSFER_OUT">TRANSFER_OUT</option>
+                    <option value="TRANSFER_IN">TRANSFER_IN</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <input type="date" class="form-control form-control-sm" id="txFilterFrom" />
+                </div>
+                <div class="col-md-2">
+                  <input type="date" class="form-control form-control-sm" id="txFilterTo" />
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                  <button class="btn btn-sm btn-navy flex-grow-1" onclick="loadTransactions()">Filter</button>
+                  <button class="btn btn-sm btn-outline-secondary" onclick="resetTxFilters()">Reset</button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Reference ID</th>
+                      <th>Account</th>
+                      <th>Type</th>
+                      <th>Counterparty</th>
+                      <th>Amount</th>
+                      <th>Balance After</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody id="txHistoryBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CUSTOMER: BENEFICIARIES -->
+        <section id="sec-beneficiaries" class="app-section d-none">
+          <div class="row g-4">
+            <div class="col-lg-4">
+              <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                  <h6 class="fw-bold text-navy mb-3">Add Beneficiary</h6>
+                  <form onsubmit="handleAddBeneficiary(event)">
+                    <div class="mb-3">
+                      <label class="form-label small">Nickname</label>
+                      <input type="text" class="form-control" id="benNickname" required placeholder="Bob Savings" />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small">BankCore Account Number</label>
+                      <input type="text" class="form-control" id="benAccount" required placeholder="BC1000000002" />
+                    </div>
+                    <button type="submit" class="btn btn-navy w-100">Save Beneficiary</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-8">
+              <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 pt-3">
+                  <h6 class="fw-bold text-navy mb-0">Saved Beneficiaries</h6>
+                </div>
+                <div class="card-body p-0">
+                  <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Nickname</th>
+                        <th>Account Number</th>
+                        <th>Bank</th>
+                        <th class="text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="beneficiariesBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CUSTOMER: PROFILE -->
+        <section id="sec-profile" class="app-section d-none">
+          <div class="card border-0 shadow-sm" style="max-width: 560px;">
+            <div class="card-body">
+              <h6 class="fw-bold text-navy mb-3">Customer Profile</h6>
+              <form onsubmit="handleUpdateProfile(event)">
+                <div class="mb-3">
+                  <label class="form-label small">Email</label>
+                  <input type="email" class="form-control" id="profEmail" disabled />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small">Full Name</label>
+                  <input type="text" class="form-control" id="profName" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small">Phone</label>
+                  <input type="text" class="form-control" id="profPhone" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small">Address</label>
+                  <input type="text" class="form-control" id="profAddress" />
+                </div>
+                <button type="submit" class="btn btn-navy">Save Changes</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADMIN: OVERVIEW -->
+        <section id="sec-adminDashboard" class="app-section d-none">
+          <div class="row g-3 mb-4">
+            <div class="col-md-3">
+              <div class="card border-0 shadow-sm p-3">
+                <div class="small text-muted">Total Customers</div>
+                <h3 class="fw-bold text-navy mb-0" id="admTotalCustomers">0</h3>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="card border-0 shadow-sm p-3">
+                <div class="small text-muted">Total Accounts</div>
+                <h3 class="fw-bold text-navy mb-0" id="admTotalAccounts">0</h3>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="card border-0 shadow-sm p-3">
+                <div class="small text-muted">Total Bank Deposits</div>
+                <h3 class="fw-bold text-success mb-0" id="admTotalDeposits">₹0.00</h3>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="card border-0 shadow-sm p-3">
+                <div class="small text-muted">Transaction Volume</div>
+                <h3 class="fw-bold text-info-emphasis mb-0" id="admTotalVolume">₹0.00</h3>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADMIN: CUSTOMERS -->
+        <section id="sec-adminCustomers" class="app-section d-none">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body">
+              <div class="input-group mb-3" style="max-width: 400px;">
+                <input type="text" class="form-control form-control-sm" id="admCustomerSearch" placeholder="Search by name, email, phone..." />
+                <button class="btn btn-sm btn-navy" onclick="loadAdminCustomers()">Search</button>
+              </div>
+              <div id="admCustomersContainer"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADMIN: ALL TRANSACTIONS -->
+        <section id="sec-adminTransactions" class="app-section d-none">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Reference ID</th>
+                      <th>Account</th>
+                      <th>Type</th>
+                      <th>Counterparty</th>
+                      <th>Amount</th>
+                      <th>Balance After</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admTxBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADMIN: AUDIT LOGS -->
+        <section id="sec-adminAudit" class="app-section d-none">
+          <div class="card border-0 shadow-sm">
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Time</th>
+                      <th>User</th>
+                      <th>Action</th>
+                      <th>Entity</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admAuditBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
